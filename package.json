@@ -1,0 +1,11 @@
+{
+  "name": "@atomreforge/dsh-client-repack",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Repackaged DSH Remote Android client with the organisation CA",
+  "type": "module",
+  "scripts": {
+    "test": "node test/org-ca.test.mjs"
+  },
+  "license": "MIT"
+}

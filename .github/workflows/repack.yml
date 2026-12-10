@@ -1,0 +1,128 @@
+name: repack
+
+# Builds our APK from the upstream tag. Runs daily so a new upstream release is
+# picked up without anyone watching, and on demand for a specific tag.
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Upstream tag to build (default: latest release)'
+        required: false
+      skip_release:
+        description: 'Build and upload an artifact, do not create a release'
+        type: boolean
+        default: false
+
+concurrency:
+  group: repack
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Resolve upstream tag
+        id: resolve
+        run: |
+          set -euo pipefail
+          tag="${{ github.event.inputs.tag }}"
+          if [ -z "$tag" ]; then
+            tag=$(git ls-remote --tags --refs https://github.com/liguobao/ds-harness-remote.git \
+              | awk -F/ '{print $3}' | grep -E '^v?[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "resolved upstream tag: $tag"
+
+      - name: Check out upstream
+        uses: actions/checkout@v4
+        with:
+          repository: liguobao/ds-harness-remote
+          ref: ${{ steps.resolve.outputs.tag }}
+          path: upstream
+          submodules: false
+
+      - name: Check out this overlay
+        uses: actions/checkout@v4
+        with:
+          path: overlay
+
+      - name: Apply the overlay
+        run: |
+          set -euo pipefail
+          # The overlay replaces app.json with app.config.js (Expo prefers the
+          # latter) and adds the CA plugin next to upstream's own plugins.
+          cp overlay/expo/app.config.js upstream/apps/android/app.config.js
+          mkdir -p upstream/apps/android/plugins upstream/apps/android/certs
+          cp overlay/expo/plugins/*.js upstream/apps/android/plugins/
+          if [ -n "${ORG_CA_PEM_BASE64:-}" ]; then
+            echo "$ORG_CA_PEM_BASE64" | base64 -d > upstream/apps/android/certs/org-ca.pem
+          fi
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: upstream/pnpm-lock.yaml
+
+      - name: Install workspaces
+        working-directory: upstream
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate the Android project
+        working-directory: upstream/apps/android
+        env:
+          ORG_CA_DOMAIN: ${{ vars.ORG_CA_DOMAIN }}
+          DSH_REMOTE_DEFAULT_SERVER: ${{ vars.DSH_REMOTE_DEFAULT_SERVER }}
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Configure signing
+        working-directory: upstream/apps/android
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ORG_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ORG_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ORG_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ORG_KEY_PASSWORD }}
+        run: node "$GITHUB_WORKSPACE/overlay/scripts/inject-signing.mjs" android
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Assemble the APK
+        working-directory: upstream/apps/android/android
+        run: ./gradlew :app:assembleRelease --no-daemon
+
+      - name: Name the artifact
+        id: artifact
+        run: |
+          set -euo pipefail
+          tag="${{ steps.resolve.outputs.tag }}"
+          cp upstream/apps/android/android/app/build/outputs/apk/release/app-release.apk \
+             "dsh-remote-${tag}-repack.apk"
+          echo "name=dsh-remote-${tag}-repack.apk" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: ${{ steps.artifact.outputs.name }}
+
+      - name: Publish the release
+        if: ${{ github.event.inputs.skip_release != 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="repack-${{ steps.resolve.outputs.tag }}"
+          gh release create "$tag" "${{ steps.artifact.outputs.name }}" \
+            --repo "${{ github.repository }}" \
+            --title "Repack ${{ steps.resolve.outputs.tag }}" \
+            --notes "Built from upstream ${{ steps.resolve.outputs.tag }} with the organisation CA." \
+            || gh release upload "$tag" "${{ steps.artifact.outputs.name }}" --clobber
+
