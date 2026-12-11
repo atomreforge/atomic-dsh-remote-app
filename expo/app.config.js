@@ -30,6 +30,10 @@ expo.name = process.env.ORG_APP_NAME ?? expo.name;
 const defaultServer = process.env.DSH_REMOTE_DEFAULT_SERVER ?? 'https://as.dev.atomreforge.net';
 expo.extra = { ...(expo.extra ?? {}), dshRemoteDefaultServerUrl: defaultServer };
 
+// Upstream's own plugins generate Kotlin sources with a hardcoded package; this
+// keeps them consistent with the package we ship. Registered last on purpose.
+expo.plugins = [...(expo.plugins ?? []), './plugins/with-package-name.cjs'];
+
 // The organisation CA is committed (it is public), so every build trusts it.
 // Set ORG_CA_DISABLE=1 to build against the system store alone.
 if (process.env.ORG_CA_DISABLE !== '1') {
@@ -46,5 +50,6 @@ if (process.env.ORG_CA_DISABLE !== '1') {
 }
 
 module.exports = { expo };
+
 
 

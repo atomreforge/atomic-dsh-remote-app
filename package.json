@@ -4,8 +4,9 @@
   "private": true,
   "description": "Repackaged DSH Remote Android client with the organisation CA",
   "scripts": {
-    "test": "node test/org-ca.test.mjs"
+    "test": "node test/org-ca.test.mjs && node test/package-rename.test.mjs"
   },
   "license": "MIT"
 }
+
 
