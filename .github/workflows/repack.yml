@@ -15,6 +15,10 @@ on:
         type: boolean
         default: false
 
+# The release step needs to write; organisation defaults are read-only.
+permissions:
+  contents: write
+
 concurrency:
   group: repack
   cancel-in-progress: true
@@ -124,6 +128,7 @@ jobs:
             --title "Repack ${{ steps.resolve.outputs.tag }}" \
             --notes "Built from upstream ${{ steps.resolve.outputs.tag }} with the organisation CA." \
             || gh release upload "$tag" "${{ steps.artifact.outputs.name }}" --clobber
+
 
 
 
