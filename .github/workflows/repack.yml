@@ -91,6 +91,15 @@ jobs:
           DSH_REMOTE_DEFAULT_SERVER: ${{ vars.DSH_REMOTE_DEFAULT_SERVER }}
         run: npx expo prebuild --platform android --no-install
 
+      # Deterministic and self-verifying: Expo's mod ordering was not enough to
+      # keep the generated Kotlin on our package name.
+      - name: Align the generated sources with the package name
+        run: >
+          node "$GITHUB_WORKSPACE/overlay/scripts/rename-package.mjs"
+          upstream/apps/android/android
+          io.github.liguobao.dshremote
+          net.atomreforge.atomicdshgo
+
       - name: Configure signing
         working-directory: upstream/apps/android
         env:
@@ -135,6 +144,7 @@ jobs:
             --title "Repack ${{ steps.resolve.outputs.tag }}" \
             --notes "Built from upstream ${{ steps.resolve.outputs.tag }} with the organisation CA." \
             || gh release upload "$tag" "${{ steps.artifact.outputs.name }}" --clobber
+
 
 
 
