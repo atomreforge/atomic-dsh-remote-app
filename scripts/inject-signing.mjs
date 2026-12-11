@@ -27,7 +27,7 @@ if (!existsSync(gradlePath)) {
 }
 
 const keystorePassword = requireEnv('KEYSTORE_PASSWORD');
-const keyAlias = requireEnv('ORG_KEY_ALIAS') ?? requireEnv('KEY_ALIAS');
+const keyAlias = process.env.ORG_KEY_ALIAS ?? requireEnv('KEY_ALIAS');
 const keyPassword = process.env.KEY_PASSWORD ?? keystorePassword;
 
 const block = `
@@ -81,3 +81,4 @@ function requireEnv(name) {
   }
   return value;
 }
+
