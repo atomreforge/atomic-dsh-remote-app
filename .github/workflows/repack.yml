@@ -77,6 +77,13 @@ jobs:
         working-directory: upstream
         run: pnpm install --frozen-lockfile
 
+      # Metro resolves workspace packages from their dist/, which pnpm install
+      # does not produce. Without this the release bundle fails on
+      # @dsh-remote/crypto before the APK is ever assembled.
+      - name: Build workspace packages
+        working-directory: upstream
+        run: pnpm -r --if-present run build
+
       - name: Generate the Android project
         working-directory: upstream/apps/android
         env:
@@ -128,6 +135,7 @@ jobs:
             --title "Repack ${{ steps.resolve.outputs.tag }}" \
             --notes "Built from upstream ${{ steps.resolve.outputs.tag }} with the organisation CA." \
             || gh release upload "$tag" "${{ steps.artifact.outputs.name }}" --clobber
+
 
 
 
