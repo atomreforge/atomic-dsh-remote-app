@@ -36,7 +36,7 @@ if (process.env.ORG_CA_DISABLE !== '1') {
   expo.plugins = [
     ...(expo.plugins ?? []),
     [
-      './plugins/with-org-ca',
+      './plugins/with-org-ca.cjs',
       {
         domain: process.env.ORG_CA_DOMAIN ?? 'as.dev.atomreforge.net',
         caFile: process.env.ORG_CA_FILE ?? './certs/org-ca.pem',
@@ -46,4 +46,5 @@ if (process.env.ORG_CA_DISABLE !== '1') {
 }
 
 module.exports = { expo };
+
 

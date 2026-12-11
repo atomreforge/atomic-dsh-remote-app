@@ -12,8 +12,8 @@ built from upstream tags by CI.
 | 路径 | 作用 |
 | --- | --- |
 | `expo/app.config.js` | 覆盖上游的 `app.json`：注册 CA 插件、可选改包名/版本号、写入默认服务器地址 |
-| `expo/plugins/with-org-ca.js` | config plugin：生成 `network_security_config.xml`，把 CA 放进 `res/raw`，并在 manifest 里引用 |
-| `expo/plugins/org-ca.js` | 纯函数（无依赖），单测直接覆盖 |
+| `expo/plugins/with-org-ca.cjs` | config plugin：生成 `network_security_config.xml`，把 CA 放进 `res/raw`，并在 manifest 里引用 |
+| `expo/plugins/org-ca.cjs` | 纯函数（无依赖），单测直接覆盖 |
 | `scripts/inject-signing.mjs` | 给生成的 Gradle 工程注入签名配置（幂等；没有密钥就保持未签名） |
 | `.github/workflows/repack.yml` | 每天查上游 tag → 打补丁 → prebuild → 签名 → 发 Release |
 
@@ -65,4 +65,5 @@ node test/org-ca.test.mjs      # 7 项：XML 内容、manifest 修改、资源�
    `expo/` 下，通常不受影响。
 4. 首次 CI 运行需要确认上游的安装命令（`pnpm install --frozen-lockfile`）与
    Gradle 输出路径是否如假设，跑通后即可每日自动构建。
+
 

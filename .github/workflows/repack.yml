@@ -55,7 +55,7 @@ jobs:
           # latter) and adds the CA plugin next to upstream's own plugins.
           cp overlay/expo/app.config.js upstream/apps/android/app.config.js
           mkdir -p upstream/apps/android/plugins upstream/apps/android/certs
-          cp overlay/expo/plugins/*.js upstream/apps/android/plugins/
+          cp overlay/expo/plugins/*.cjs upstream/apps/android/plugins/
           # The CA is public and committed, so CI needs no secret for it.
           cp overlay/certs/org-ca.pem upstream/apps/android/certs/org-ca.pem
 
@@ -124,5 +124,6 @@ jobs:
             --title "Repack ${{ steps.resolve.outputs.tag }}" \
             --notes "Built from upstream ${{ steps.resolve.outputs.tag }} with the organisation CA." \
             || gh release upload "$tag" "${{ steps.artifact.outputs.name }}" --clobber
+
 
 

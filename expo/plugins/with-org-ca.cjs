@@ -23,7 +23,7 @@ const {
   renderNetworkSecurityConfig,
   applyManifestNetworkSecurityConfig,
   caResourceName,
-} = require('./org-ca');
+} = require('./org-ca.cjs');
 
 /** @type {(config: object, options?: {domain?: string, caFile?: string, resourceName?: string}) => object} */
 module.exports = function withOrgCA(config, options = {}) {
@@ -63,3 +63,4 @@ module.exports = function withOrgCA(config, options = {}) {
 
   return config;
 };
+

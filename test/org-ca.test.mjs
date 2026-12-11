@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const { renderNetworkSecurityConfig, applyManifestNetworkSecurityConfig, caResourceName } = require(
-  '../expo/plugins/org-ca.js',
+  '../expo/plugins/org-ca.cjs',
 );
 
 test('the config file anchors our CA and the system store', () => {
@@ -56,4 +56,5 @@ test('the raw resource name is an Android-safe identifier', () => {
   assert.equal(caResourceName('org-ca.pem'), 'org_ca');
   assert.equal(caResourceName('Atom-Reforge Root 2026.pem'), 'atom_reforge_root_2026');
 });
+
 
