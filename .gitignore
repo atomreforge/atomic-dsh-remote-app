@@ -1,4 +1,6 @@
 node_modules/
 certs/*.pem
+!certs/org-ca.pem
 *.keystore
 *.apk
+

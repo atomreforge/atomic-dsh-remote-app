@@ -56,9 +56,8 @@ jobs:
           cp overlay/expo/app.config.js upstream/apps/android/app.config.js
           mkdir -p upstream/apps/android/plugins upstream/apps/android/certs
           cp overlay/expo/plugins/*.js upstream/apps/android/plugins/
-          if [ -n "${ORG_CA_PEM_BASE64:-}" ]; then
-            echo "$ORG_CA_PEM_BASE64" | base64 -d > upstream/apps/android/certs/org-ca.pem
-          fi
+          # The CA is public and committed, so CI needs no secret for it.
+          cp overlay/certs/org-ca.pem upstream/apps/android/certs/org-ca.pem
 
       - uses: pnpm/action-setup@v4
         with:
@@ -125,4 +124,5 @@ jobs:
             --title "Repack ${{ steps.resolve.outputs.tag }}" \
             --notes "Built from upstream ${{ steps.resolve.outputs.tag }} with the organisation CA." \
             || gh release upload "$tag" "${{ steps.artifact.outputs.name }}" --clobber
+
 

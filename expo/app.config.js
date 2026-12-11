@@ -16,32 +16,29 @@ const upstream = require('./app.json');
 
 const expo = structuredClone(upstream.expo);
 
-// Our identity: a different package name would force a reinstall, so it is opt-in.
-if (process.env.ORG_PACKAGE) {
-  expo.android = expo.android ?? {};
-  expo.android.package = process.env.ORG_PACKAGE;
-}
+// Our identity. A different package name means the APK is a different app: it
+// cannot be installed over the official one, and uninstalling first is the only
+// way to switch. Defaults live here so a plain build is already ours.
+expo.android = expo.android ?? {};
+expo.android.package = process.env.ORG_PACKAGE ?? 'net.atomreforge.atomicdshgo';
 if (process.env.ORG_VERSION_CODE) {
-  expo.android = expo.android ?? {};
   expo.android.versionCode = Number(process.env.ORG_VERSION_CODE);
 }
-if (process.env.ORG_APP_NAME) {
-  expo.name = process.env.ORG_APP_NAME;
-}
+expo.name = process.env.ORG_APP_NAME ?? expo.name;
 
 // Default server, so a fresh install already points at our deployment.
-const defaultServer = process.env.DSH_REMOTE_DEFAULT_SERVER ?? '';
+const defaultServer = process.env.DSH_REMOTE_DEFAULT_SERVER ?? 'https://as.dev.atomreforge.net';
 expo.extra = { ...(expo.extra ?? {}), dshRemoteDefaultServerUrl: defaultServer };
 
-// The CA is only embedded when one is provided; without it the build trusts the
-// system store alone, which is what a smoke build in CI should do.
-if (process.env.ORG_CA_DOMAIN) {
+// The organisation CA is committed (it is public), so every build trusts it.
+// Set ORG_CA_DISABLE=1 to build against the system store alone.
+if (process.env.ORG_CA_DISABLE !== '1') {
   expo.plugins = [
     ...(expo.plugins ?? []),
     [
       './plugins/with-org-ca',
       {
-        domain: process.env.ORG_CA_DOMAIN,
+        domain: process.env.ORG_CA_DOMAIN ?? 'as.dev.atomreforge.net',
         caFile: process.env.ORG_CA_FILE ?? './certs/org-ca.pem',
       },
     ],
@@ -49,3 +46,4 @@ if (process.env.ORG_CA_DOMAIN) {
 }
 
 module.exports = { expo };
+

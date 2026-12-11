@@ -23,7 +23,7 @@ built from upstream tags by CI.
 
 ```xml
 <domain-config cleartextTrafficPermitted="true">
-  <domain includeSubdomains="true">as.example.net</domain>
+  <domain includeSubdomains="true">as.dev.atomreforge.net</domain>
   <trust-anchors>
     <certificates src="@raw/org_ca"/>
     <certificates src="system"/>
@@ -31,7 +31,11 @@ built from upstream tags by CI.
 </domain-config>
 ```
 
-不设置 `ORG_CA_DOMAIN` 时插件不注册，构建沿用系统证书库——CI 冒烟构建走这条路。
+CA 是公开文件，已随仓库提交（`certs/org-ca.pem`，`CN=Syerain Personal CA`，有效期到 2036-11），
+所以 CI 不需要额外 secret。设置 `ORG_CA_DISABLE=1` 可以构建一个只信任系统证书库的对照包。
+
+**包名**：`net.atomreforge.atomicdshgo`（与官方 `io.github.liguobao.dshremote` 不同，因此是另一个应用，
+不能覆盖安装官方包）。
 
 ## 需要的仓库配置
 
@@ -41,9 +45,9 @@ built from upstream tags by CI.
 | Secret | `ORG_KEYSTORE_PASSWORD` | keystore 密码 |
 | Secret | `ORG_KEY_ALIAS` | 密钥别名 |
 | Secret | `ORG_KEY_PASSWORD` | 密钥密码（可省略，默认同 keystore 密码） |
-| Variable | `ORG_CA_DOMAIN` | 证书覆盖的域名 |
-| Variable | `DSH_REMOTE_DEFAULT_SERVER` | 默认服务器地址，例如 `https://as.example.net` |
-| Secret | `ORG_CA_PEM_BASE64` | 组织 CA（PEM）——**只有它存在时才会嵌入** |
+| Variable | `ORG_CA_DOMAIN` | 证书覆盖的域名，默认 `as.dev.atomreforge.net` |
+| Variable | `DSH_REMOTE_DEFAULT_SERVER` | 默认服务器地址，默认 `https://as.dev.atomreforge.net` |
+
 
 ## 本地验证
 
@@ -61,3 +65,4 @@ node test/org-ca.test.mjs      # 7 项：XML 内容、manifest 修改、资源�
    `expo/` 下，通常不受影响。
 4. 首次 CI 运行需要确认上游的安装命令（`pnpm install --frozen-lockfile`）与
    Gradle 输出路径是否如假设，跑通后即可每日自动构建。
+
